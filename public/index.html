@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Papertrail Party — Draw the story</title>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+:root{--ink:#17152b;--muted:#77758d;--paper:#fbf9f4;--purple:#7257e8;--pink:#f278a8;--lime:#d8f36a;--line:#e9e5dc}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:14px;padding:13px 18px;font-weight:800;background:var(--purple);color:white;box-shadow:0 4px 0 #4d3ab2;transition:.15s}button:active{transform:translateY(3px);box-shadow:0 1px 0 #4d3ab2}button.secondary{background:white;color:var(--ink);border:1px solid var(--line);box-shadow:0 3px 0 #ded9cf}button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea{width:100%;padding:14px 15px;border:1.5px solid var(--line);border-radius:13px;background:white;color:var(--ink);outline:none}input:focus,textarea:focus{border-color:var(--purple)}
+header{height:72px;padding:0 clamp(16px,4vw,54px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:#fffdf9}
+.brand{display:flex;align-items:center;gap:10px;font-weight:950;letter-spacing:-.7px;font-size:20px}.brandmark{width:34px;height:34px;border-radius:11px;background:var(--lime);display:grid;place-items:center;font-size:19px;transform:rotate(-7deg)}
+.pill{background:#f0edff;color:#5a45c9;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:900;letter-spacing:.5px}
+main{max-width:1060px;margin:0 auto;padding:clamp(22px,5vw,58px) 18px}.hero{text-align:center;margin:24px auto 34px;max-width:650px}.eyebrow{font-size:12px;letter-spacing:2px;font-weight:900;color:var(--purple)}h1{font-size:clamp(38px,7vw,70px);line-height:.98;letter-spacing:-3px;margin:12px 0}.hero p{color:var(--muted);font-size:17px;line-height:1.6}
+.panel{background:white;border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,34px);box-shadow:0 14px 35px #33264b0c}.homegrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px;margin:auto}.panel h2{margin:0 0 8px;font-size:22px;letter-spacing:-.7px}.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 20px}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:12px;font-weight:900;color:#6c6881}.wide{width:100%;margin-top:8px}.note{font-size:12px;color:var(--muted);margin-top:12px}
+.hidden{display:none!important}.roomtop{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}.roomcode{font-size:clamp(32px,6vw,52px);letter-spacing:7px;font-weight:950;color:var(--purple)}.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:22px 0}.player{background:#faf8ff;border:1px solid #eee9ff;padding:14px;border-radius:15px;font-weight:800}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#80c56c;margin-right:7px}.status{color:var(--muted);font-size:14px}
+.task{max-width:760px;margin:0 auto}.taskhead{text-align:center;margin-bottom:20px}.taskhead h1{font-size:clamp(30px,5vw,48px)}.prompt{padding:20px;background:#f2efff;border-radius:17px;font-size:20px;font-weight:850;text-align:center;margin:16px 0;line-height:1.4;overflow-wrap:anywhere}.preview{max-width:100%;max-height:230px;object-fit:contain;display:block;margin:12px auto;border:1px solid var(--line);border-radius:12px;background:white}
+.canvaswrap{background:white;border:2px solid var(--line);border-radius:16px;padding:10px}.tools{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.tools button{padding:9px 12px;font-size:12px}.tools button.active{outline:3px solid #d9d1ff}.tools input[type=color]{width:42px;height:38px;padding:2px}.tools input[type=range]{width:100px}.drawcanvas{display:block;width:100%;height:320px;touch-action:none;border:1px dashed #d8d3e6;border-radius:10px;background:#fff}
+.progressbar{height:9px;background:#eeeaf5;border-radius:20px;overflow:hidden;margin:12px 0}.progressbar span{display:block;height:100%;background:var(--pink);width:0;transition:.25s}.waiting{text-align:center;padding:16px;color:var(--muted);font-weight:700}
+.revealgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.book{background:white;border:1px solid var(--line);border-radius:18px;padding:16px}.book h3{margin:0 0 12px}.entry{padding:12px;background:#faf9f6;border-radius:12px;margin:9px 0;font-size:14px;line-height:1.45}.entry img{max-width:100%;display:block;border-radius:9px;margin-top:7px}.entry small{display:block;color:var(--muted);font-weight:800;margin-bottom:5px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:12px;box-shadow:0 8px 25px #0003;z-index:5;font-size:14px}
+@media(max-width:650px){.homegrid{grid-template-columns:1fr}.hero{margin-top:8px}.drawcanvas{height:260px}header{height:62px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="brandmark">✎</span> PAPERTRAIL PARTY</div><span class="pill">2–10 PLAYERS</span></header>
+<main>
+<section id="home">
+ <div class="hero"><div class="eyebrow">ONE SENTENCE. MANY PLOT TWISTS.</div><h1>Draw the story.<br><span style="color:var(--purple)">Lose the plot.</span></h1><p>A pass-the-paper party game for your whole group. Write it, draw it, pass it on, then see how wildly it changes.</p></div>
+ <div class="homegrid">
+  <div class="panel"><h2>Host a room</h2><p class="sub">Start a game on the big screen. Your friends join from their phones.</p><div class="field"><label>YOUR NICKNAME</label><input id="hostName" maxlength="18" placeholder="e.g. Captain Doodle"></div><button class="wide" id="createBtn">Create a room ↗</button></div>
+  <div class="panel"><h2>Join friends</h2><p class="sub">Enter the room code shown on the host's screen.</p><div class="field"><label>YOUR NICKNAME</label><input id="joinName" maxlength="18" placeholder="e.g. Sketch Master"></div><div class="field"><label>ROOM CODE</label><input id="joinCode" maxlength="6" placeholder="ABC123" style="text-transform:uppercase;letter-spacing:4px;font-weight:900"></div><button class="wide" id="joinBtn">Join the party →</button></div>
+ </div><p class="note" style="text-align:center">No accounts. No downloads. Just a room code and your imagination.</p>
+</section>
+<section id="lobby" class="hidden">
+ <div class="panel"><div class="roomtop"><div><div class="eyebrow">YOUR PRIVATE ROOM</div><div class="roomcode" id="roomCode">------</div><div class="status">Share this code with your players.</div></div><span class="pill" id="countPill">1 / 10 PLAYERS</span></div><div class="players" id="players"></div><div class="progressbar"><span id="lobbyProgress"></span></div><div class="status" id="lobbyStatus">Waiting for players…</div><button id="startBtn" class="wide">Start the game ✦</button><p class="note">Everyone plays on their own phone. Keep this screen open on the TV for the room and final reveal.</p></div>
+</section>
+<section id="task" class="hidden task">
+ <div class="taskhead"><div class="eyebrow" id="stepLabel">ROUND 1</div><h1 id="taskTitle">Your turn</h1><p class="sub" id="taskInstruction"></p></div>
+ <div id="previousText" class="prompt hidden"></div><img id="previousImage" class="preview hidden" alt="Previous drawing">
+ <div id="writePanel" class="panel hidden"><div class="field"><label>YOUR SENTENCE</label><textarea id="sentence" maxlength="160" rows="3" placeholder="A penguin became the mayor of the moon…"></textarea></div><button class="wide" id="sendText">Pass it on →</button></div>
+ <div id="drawPanel" class="panel hidden"><div class="canvaswrap"><canvas id="canvas" class="drawcanvas" width="900" height="540"></canvas></div><div class="tools"><button class="active" data-tool="pen">✎ Pen</button><button data-tool="eraser" class="secondary">Eraser</button><button id="undoBtn" class="secondary">Undo</button><button id="clearBtn" class="secondary">Clear</button><input type="color" id="color" value="#25223b" aria-label="Brush color"><label style="font-size:12px;font-weight:800;align-self:center">Size</label><input type="range" id="size" min="2" max="28" value="6"></div><button class="wide" id="sendDrawing">Submit drawing →</button></div>
+ <div id="captionPanel" class="panel hidden"><div class="field"><label>WHAT DO YOU THINK THIS DRAWING SHOWS?</label><textarea id="caption" maxlength="160" rows="3" placeholder="A very confused astronaut…"></textarea></div><button class="wide" id="sendCaption">Pass it on →</button></div>
+ <div id="waitingPanel" class="panel hidden"><div class="waiting">✓ Your turn is submitted. Waiting for the others…</div><div class="progressbar"><span id="taskProgress"></span></div><div class="status" id="taskProgressText" style="text-align:center"></div></div>
+</section>
+<section id="reveal" class="hidden">
+ <div class="hero"><div class="eyebrow">THE MOMENT OF TRUTH</div><h1>Look what<br><span style="color:var(--purple)">you created.</span></h1><p>Every chain, from the first sentence to the final plot twist.</p></div><div id="revealGrid" class="revealgrid"></div><button id="playAgain" class="wide" style="max-width:300px;display:block;margin:24px auto">Back to the lobby ↗</button>
+</section>
+</main><div id="toast" class="toast hidden"></div>
+<script>
+const socket = io();
+const $ = id => document.getElementById(id);
+let room = null, myId = null, isHost = false, currentTask = null, submitted = false;
+const playerKey = localStorage.getItem("papertrail-player-key") || crypto.randomUUID();
+localStorage.setItem("papertrail-player-key", playerKey);
+function show(id){["home","lobby","task","reveal"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function toast(message){$("toast").textContent=message;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),2800)}
+function ackAction(eventName,payload){socket.emit(eventName,payload,result=>{if(!result?.ok)toast(result?.error||"Something went wrong.");});}
+$("createBtn").onclick=()=>ackAction("room:create",{name:$("hostName").value,playerKey});
+$("joinBtn").onclick=()=>ackAction("room:join",{name:$("joinName").value,code:$("joinCode").value,playerKey});
+socket.on("connect",()=>{});
+socket.on("room:update",data=>{
+ room=data; isHost=data.hostId===socket.id; $("roomCode").textContent=data.code;
+ $("countPill").textContent=data.players.length+" / 10 PLAYERS";
+ $("players").innerHTML=data.players.map((p,i)=>'<div class="player"><span class="dot"></span>'+escapeHtml(p.name)+(p.id===data.hostId?' <span class="pill">HOST</span>':'')+'</div>').join("");
+ $("lobbyProgress").style.width=(data.players.length/10*100)+"%";
+ $("lobbyStatus").textContent=data.players.length<2?"Need at least one more player to start.":(isHost?"Everyone's here? Start when ready.":"Waiting for the host to start…");
+ $("startBtn").classList.toggle("hidden",!isHost); $("startBtn").disabled=data.players.length<2;
+ if(data.phase==="lobby")show("lobby");
+ if(data.phase==="writing"||data.phase==="playing")show("task");
+ if(data.phase==="reveal")show("reveal");
+});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("startBtn").onclick=()=>ackAction("game:start",{});
+socket.on("task",task=>{
+ currentTask=task;submitted=false;
+ ["writePanel","drawPanel","captionPanel","waitingPanel","previousText","previousImage"].forEach(id=>$(id).classList.add("hidden"));
+ $("taskTitle").textContent=task.title;$("taskInstruction").textContent=task.instruction;
+ $("stepLabel").textContent=task.type==="write"?"OPENING LINE":("PASS "+task.step+" · "+(task.type==="draw"?"DRAW":"CAPTION"));
+ if(task.type==="write"){$("writePanel").classList.remove("hidden");$("sentence").value="";}
+ if(task.type==="draw"){$("drawPanel").classList.remove("hidden");$("previousText").textContent=task.previous;$("previousText").classList.remove("hidden");resetCanvas();}
+ if(task.type==="caption"){$("captionPanel").classList.remove("hidden");$("caption").value="";$("previousImage").src=task.image;$("previousImage").classList.remove("hidden");}
+ show("task");
+});
+function waitForOthers(){submitted=true;["writePanel","drawPanel","captionPanel"].forEach(id=>$(id).classList.add("hidden"));$("waitingPanel").classList.remove("hidden");}
+$("sendText").onclick=()=>{const text=$("sentence").value.trim();if(!text)return toast("Write a sentence first.");socket.emit("submission:send",{text},r=>{if(!r?.ok)toast(r?.error||"Could not submit.");else waitForOthers();});};
+$("sendCaption").onclick=()=>{const text=$("caption").value.trim();if(!text)return toast("Write a caption first.");socket.emit("submission:send",{text},r=>{if(!r?.ok)toast(r?.error||"Could not submit.");else waitForOthers();});};
+socket.on("progress",p=>{$("taskProgress").style.width=(p.submitted/p.total*100)+"%";$("taskProgressText").textContent=p.submitted+" of "+p.total+" players submitted";});
+let ctx, drawing=false, tool="pen", strokes=[], activeStroke=null;
+const canvas=$("canvas");ctx=canvas.getContext("2d");
+function redraw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);for(const s of strokes){ctx.beginPath();ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=s.tool==="eraser"?"#fff":s.color;ctx.lineWidth=s.size;for(let i=0;i<s.points.length;i++){const p=s.points[i];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}}
+function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
+canvas.addEventListener("pointerdown",e=>{drawing=true;canvas.setPointerCapture(e.pointerId);activeStroke={tool,color:$("color").value,size:Number($("size").value),points:[point(e)]};strokes.push(activeStroke);redraw();});
+canvas.addEventListener("pointermove",e=>{if(!drawing)return;activeStroke.points.push(point(e));redraw();});
+function endDraw(){drawing=false;activeStroke=null;}canvas.addEventListener("pointerup",endDraw);canvas.addEventListener("pointercancel",endDraw);
+document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b));});
+$("undoBtn").onclick=()=>{strokes.pop();redraw();};$("clearBtn").onclick=()=>{strokes=[];redraw();};
+function resetCanvas(){strokes=[];redraw();}
+$("sendDrawing").onclick=()=>{if(!strokes.length)return toast("Add a drawing first.");canvas.toBlob(blob=>{const reader=new FileReader();reader.onload=()=>socket.emit("submission:send",{image:reader.result},r=>{if(!r?.ok)toast(r?.error||"Could not submit.");else waitForOthers();});reader.readAsDataURL(blob);},"image/png");};
+socket.on("reveal",books=>{
+ $("revealGrid").innerHTML=books.map(book=>'<article class="book"><h3>📒 '+escapeHtml(book.owner)+"'s story</h3>"+book.entries.map(entry=>'<div class="entry"><small>'+escapeHtml(entry.by)+" · "+(entry.type==="image"?"DRAWING":"SENTENCE")+"</small>"+(entry.type==="image"?'<img src="'+entry.image+'" alt="Player drawing">':escapeHtml(entry.text))+"</div>").join("")+"</article>").join("");
+ show("reveal");
+});
+$("playAgain").onclick=()=>{show("lobby");toast("The host can start another round by creating a new room.");};
+socket.on("connect_error",()=>toast("Connection issue. Refresh and try again."));
+</script></body></html>
