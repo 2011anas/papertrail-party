@@ -70,6 +70,7 @@ socket.on("room:update",data=>{
  if(data.phase==="lobby")show("lobby");
  if(data.phase==="writing"||data.phase==="playing")show("task");
  if(data.phase==="reveal")show("reveal");
+ translatePage();
 });
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 $("startBtn").onclick=()=>ackAction("game:start",{});
@@ -82,6 +83,7 @@ socket.on("task",task=>{
  if(task.type==="draw"){$("drawPanel").classList.remove("hidden");$("previousText").textContent=task.previous;$("previousText").classList.remove("hidden");resetCanvas();}
  if(task.type==="caption"){$("captionPanel").classList.remove("hidden");$("caption").value="";$("previousImage").src=task.image;$("previousImage").classList.remove("hidden");}
  show("task");
+ translatePage();
 });
 function waitForOthers(){submitted=true;["writePanel","drawPanel","captionPanel"].forEach(id=>$(id).classList.add("hidden"));$("waitingPanel").classList.remove("hidden");}
 $("sendText").onclick=()=>{const text=$("sentence").value.trim();if(!text)return toast("Write a sentence first.");socket.emit("submission:send",{text},r=>{if(!r?.ok)toast(r?.error||"Could not submit.");else waitForOthers();});};
