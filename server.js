@@ -48,7 +48,7 @@ function sendPrivateTask(room, player) {
     return;
   }
   if (room.phase !== "playing") return;
-  const bookIndex = (room.players.findIndex(p => p.id === player.id) - room.step + room.players.length) % room.players.length;
+  const bookIndex = ((room.players.findIndex(p => p.id === player.id) - room.step) % room.players.length + room.players.length) % room.players.length;
   const book = room.books[bookIndex];
   const previous = book.entries[book.entries.length - 1];
   const type = room.step % 2 === 1 ? "draw" : "caption";
@@ -87,7 +87,7 @@ function finishWriting(room) {
 function finishStep(room) {
   for (const [playerId, payload] of room.submissions.entries()) {
     const playerIndex = room.players.findIndex(p => p.id === playerId);
-    const bookIndex = (playerIndex - room.step + room.players.length) % room.players.length;
+    const bookIndex = ((playerIndex - room.step) % room.players.length + room.players.length) % room.players.length;
     const player = room.players[playerIndex];
     room.books[bookIndex].entries.push({
       type: room.step % 2 === 1 ? "image" : "text",
