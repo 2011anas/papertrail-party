@@ -161,7 +161,9 @@ io.on("connection", socket => {
       room.submissions.set(socket.id, { text });
     }
     ack({ ok: true });
-    io.to(room.code).emit("progress", { submitted: room.submissions.size, total: room.players.length });
+    const progress = { submitted: room.submissions.size, total: room.players.length, phase: room.phase, step: room.step };
+    // Send directly to every currently connected player, rather than relying only on room membership.
+    room.players.forEach(p => playerSocket(p.id)?.emit("progress", progress));
     if (room.submissions.size === room.players.length) {
       if (room.phase === "writing") finishWriting(room);
       else finishStep(room);
