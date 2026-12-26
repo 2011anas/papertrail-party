@@ -34,7 +34,7 @@ main{max-width:1060px;margin:0 auto;padding:clamp(22px,5vw,58px) 18px}.hero{text
  </div><p class="note" style="text-align:center">No accounts. No downloads. Just a room code and your imagination.</p>
 </section>
 <section id="lobby" class="hidden">
- <div class="panel"><div class="roomtop"><div><div class="eyebrow">YOUR PRIVATE ROOM</div><div class="roomcode" id="roomCode">------</div><div class="status">Share this code with your players.</div></div><span class="pill" id="countPill">1 / 10 PLAYERS</span></div><div class="players" id="players"></div><div class="progressbar"><span id="lobbyProgress"></span></div><div class="status" id="lobbyStatus">Waiting for players…</div><button id="startBtn" class="wide">Start the game ✦</button><p class="note">Everyone plays on their own phone. Keep this screen open on the TV for the room and final reveal.</p></div>
+ <div class="panel"><div class="roomtop"><div><div class="eyebrow">YOUR PRIVATE ROOM</div><div class="roomcode" id="roomCode">------</div><div class="status">Share this code with your players.</div></div><span class="pill" id="countPill">1 / 10 PLAYERS</span></div><div class="players" id="players"></div><div class="progressbar"><span id="lobbyProgress"></span></div><div class="status" id="lobbyStatus">Waiting for players…</div><div class="field" id="roundSettings"><label for="roundCount">NUMBER OF ROUNDS</label><select id="roundCount" style="width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:13px;background:white;color:var(--ink);font:inherit;font-weight:800"><option value="1">1 round</option><option value="2">2 rounds</option><option value="3">3 rounds</option><option value="4" selected>4 rounds</option><option value="5">5 rounds</option><option value="6">6 rounds</option><option value="7">7 rounds</option><option value="8">8 rounds</option></select></div><button id="startBtn" class="wide">Start the game ✦</button><p class="note">Everyone plays on their own phone. Keep this screen open on the TV for the room and final reveal.</p></div>
 </section>
 <section id="task" class="hidden task">
  <div class="taskhead"><div class="eyebrow" id="stepLabel">ROUND 1</div><h1 id="taskTitle">Your turn</h1><p class="sub" id="taskInstruction"></p></div>
@@ -67,13 +67,15 @@ socket.on("room:update",data=>{
  $("lobbyProgress").style.width=(data.players.length/10*100)+"%";
  $("lobbyStatus").textContent=data.players.length<2?"Need at least one more player to start.":(isHost?"Everyone's here? Start when ready.":"Waiting for the host to start…");
  $("startBtn").classList.toggle("hidden",!isHost); $("startBtn").disabled=data.players.length<2;
+ $("roundSettings").classList.toggle("hidden",!isHost);
+ if(data.maxSteps) $("roundCount").value=String(data.maxSteps);
  if(data.phase==="lobby")show("lobby");
  if(data.phase==="writing"||data.phase==="playing")show("task");
  if(data.phase==="reveal")show("reveal");
  translatePage();
 });
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-$("startBtn").onclick=()=>ackAction("game:start",{});
+$("startBtn").onclick=()=>ackAction("game:start",{rounds:Number($("roundCount").value)});
 socket.on("task",task=>{
  currentTask=task;submitted=false;
  ["writePanel","drawPanel","captionPanel","waitingPanel","previousText","previousImage"].forEach(id=>$(id).classList.add("hidden"));
@@ -115,7 +117,7 @@ const translations={
 "Enter the room code shown on the host's screen.":"أدخل رمز الغرفة الظاهر على شاشة المضيف.","e.g. Sketch Master":"مثلاً: الفنان","ROOM CODE":"رمز الغرفة","Join the party →":"انضم إلى اللعبة →",
 "No accounts. No downloads. Just a room code and your imagination.":"لا حسابات ولا تنزيلات. رمز غرفة وخيالك فقط.","YOUR PRIVATE ROOM":"غرفتك الخاصة","Share this code with your players.":"شارك هذا الرمز مع اللاعبين.",
 "Waiting for players…":"بانتظار اللاعبين…","Need at least one more player to start.":"تحتاج إلى لاعب آخر على الأقل للبدء.","Everyone's here? Start when ready.":"هل الجميع جاهز؟ ابدأ متى شئت.",
-"Waiting for the host to start…":"بانتظار المضيف لبدء اللعبة…","Start the game ✦":"ابدأ اللعبة ✦",
+"Waiting for the host to start…":"بانتظار المضيف لبدء اللعبة…","Start the game ✦":"ابدأ اللعبة ✦","NUMBER OF ROUNDS":"عدد الجولات","1 round":"جولة واحدة","2 rounds":"جولتان","3 rounds":"3 جولات","4 rounds":"4 جولات","5 rounds":"5 جولات","6 rounds":"6 جولات","7 rounds":"7 جولات","8 rounds":"8 جولات",
 "Everyone plays on their own phone. Keep this screen open on the TV for the room and final reveal.":"يلعب الجميع على هواتفهم. اترك هذه الشاشة مفتوحة على التلفاز لعرض الغرفة والنتيجة النهائية.",
 "Your turn":"دورك","YOUR SENTENCE":"جملتك","A penguin became the mayor of the moon…":"أصبح بطريق عمدة القمر...",
 "Pass it on →":"مرّرها →","Pen":"قلم","Eraser":"ممحاة","Undo":"تراجع","Clear":"مسح","Size":"الحجم","Submit drawing →":"أرسل الرسم →",
