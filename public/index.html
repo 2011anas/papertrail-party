@@ -24,7 +24,7 @@ main{max-width:1060px;margin:0 auto;padding:clamp(22px,5vw,58px) 18px}.hero{text
 </style>
 </head>
 <body>
-<header><div class="brand"><span class="brandmark">✎</span> PAPERTRAIL PARTY</div><span class="pill">2–10 PLAYERS</span></header>
+<header><div class="brand"><span class="brandmark">✎</span> PAPERTRAIL PARTY</div><span style="display:flex;align-items:center;gap:10px"><button id="languageBtn" class="secondary" style="padding:8px 12px;box-shadow:none">العربية</button><span class="pill">2–10 PLAYERS</span></span></header>
 <main>
 <section id="home">
  <div class="hero"><div class="eyebrow">ONE SENTENCE. MANY PLOT TWISTS.</div><h1>Draw the story.<br><span style="color:var(--purple)">Lose the plot.</span></h1><p>A pass-the-paper party game for your whole group. Write it, draw it, pass it on, then see how wildly it changes.</p></div>
@@ -86,7 +86,7 @@ socket.on("task",task=>{
 function waitForOthers(){submitted=true;["writePanel","drawPanel","captionPanel"].forEach(id=>$(id).classList.add("hidden"));$("waitingPanel").classList.remove("hidden");}
 $("sendText").onclick=()=>{const text=$("sentence").value.trim();if(!text)return toast("Write a sentence first.");socket.emit("submission:send",{text},r=>{if(!r?.ok)toast(r?.error||"Could not submit.");else waitForOthers();});};
 $("sendCaption").onclick=()=>{const text=$("caption").value.trim();if(!text)return toast("Write a caption first.");socket.emit("submission:send",{text},r=>{if(!r?.ok)toast(r?.error||"Could not submit.");else waitForOthers();});};
-socket.on("progress",p=>{$("taskProgress").style.width=(p.submitted/p.total*100)+"%";$("taskProgressText").textContent=p.submitted+" of "+p.total+" players submitted";});
+function renderProgress(p){const pct=p.total?p.submitted/p.total*100:0;$("taskProgress").style.width=pct+"%";$("taskProgressText").textContent=currentLanguage==="ar"?p.submitted+" من "+p.total+" لاعبين أرسلوا إجاباتهم":p.submitted+" of "+p.total+" players submitted";}socket.on("progress",renderProgress);
 let ctx, drawing=false, tool="pen", strokes=[], activeStroke=null;
 const canvas=$("canvas");ctx=canvas.getContext("2d");
 function redraw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);for(const s of strokes){ctx.beginPath();ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=s.tool==="eraser"?"#fff":s.color;ctx.lineWidth=s.size;for(let i=0;i<s.points.length;i++){const p=s.points[i];if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}ctx.stroke();}}
@@ -104,4 +104,34 @@ socket.on("reveal",books=>{
 });
 $("playAgain").onclick=()=>{show("lobby");toast("The host can start another round by creating a new room.");};
 socket.on("connect_error",()=>toast("Connection issue. Refresh and try again."));
-</script></body></html>
+let currentLanguage=localStorage.getItem("papertrail-language")||"en";
+const translations={
+"2–10 PLAYERS":"٢–١٠ لاعبين","ONE SENTENCE. MANY PLOT TWISTS.":"جملة واحدة. مفاجآت لا تنتهي.","Draw the story.":"ارسم القصة.","Lose the plot.":"ودّع المنطق.",
+"A pass-the-paper party game for your whole group. Write it, draw it, pass it on, then see how wildly it changes.":"لعبة جماعية ممتعة. اكتب، ارسم، مرّر الورقة، ثم اكتشف كيف تغيّرت القصة!",
+"Host a room":"أنشئ غرفة","Start a game on the big screen. Your friends join from their phones.":"ابدأ اللعبة على الشاشة الكبيرة، ودع أصدقاءك ينضمون من هواتفهم.",
+"YOUR NICKNAME":"اسمك المستعار","e.g. Captain Doodle":"مثلاً: رسّام محترف","Create a room ↗":"أنشئ غرفة ↗","Join friends":"انضم إلى أصدقائك",
+"Enter the room code shown on the host's screen.":"أدخل رمز الغرفة الظاهر على شاشة المضيف.","e.g. Sketch Master":"مثلاً: الفنان","ROOM CODE":"رمز الغرفة","Join the party →":"انضم إلى اللعبة →",
+"No accounts. No downloads. Just a room code and your imagination.":"لا حسابات ولا تنزيلات. رمز غرفة وخيالك فقط.","YOUR PRIVATE ROOM":"غرفتك الخاصة","Share this code with your players.":"شارك هذا الرمز مع اللاعبين.",
+"Waiting for players…":"بانتظار اللاعبين…","Need at least one more player to start.":"تحتاج إلى لاعب آخر على الأقل للبدء.","Everyone's here? Start when ready.":"هل الجميع جاهز؟ ابدأ متى شئت.",
+"Waiting for the host to start…":"بانتظار المضيف لبدء اللعبة…","Start the game ✦":"ابدأ اللعبة ✦",
+"Everyone plays on their own phone. Keep this screen open on the TV for the room and final reveal.":"يلعب الجميع على هواتفهم. اترك هذه الشاشة مفتوحة على التلفاز لعرض الغرفة والنتيجة النهائية.",
+"Your turn":"دورك","YOUR SENTENCE":"جملتك","A penguin became the mayor of the moon…":"أصبح بطريق عمدة القمر...",
+"Pass it on →":"مرّرها →","Pen":"قلم","Eraser":"ممحاة","Undo":"تراجع","Clear":"مسح","Size":"الحجم","Submit drawing →":"أرسل الرسم →",
+"WHAT DO YOU THINK THIS DRAWING SHOWS?":"ماذا تعتقد أن هذا الرسم يصوّر؟","A very confused astronaut…":"رائد فضاء شديد الحيرة...",
+"✓ Your turn is submitted. Waiting for the others…":"✓ تم إرسال إجابتك. بانتظار الآخرين...","THE MOMENT OF TRUTH":"لحظة الحقيقة","Look what":"انظروا ماذا","you created.":"أبدعتم.",
+"Every chain, from the first sentence to the final plot twist.":"كل قصة، من الجملة الأولى إلى المفاجأة الأخيرة.","Back to the lobby ↗":"العودة إلى الغرفة ↗",
+"OPENING LINE":"الجملة الافتتاحية","DRAWING":"رسم","SENTENCE":"جملة","HOST":"المضيف"
+};
+const originals=Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
+function translatePage(){
+ const map=currentLanguage==="ar"?translations:originals;
+ document.documentElement.lang=currentLanguage;document.documentElement.dir=currentLanguage==="ar"?"rtl":"ltr";
+ document.body.dir=document.documentElement.dir;
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode()){const n=walker.currentNode,t=n.nodeValue.trim();if(map[t])n.nodeValue=n.nodeValue.replace(t,map[t]);}
+ document.querySelectorAll("[placeholder]").forEach(e=>{const v=map[e.placeholder];if(v)e.placeholder=v;});
+ $("languageBtn").textContent=currentLanguage==="ar"?"English":"العربية";
+ if(currentTask){const tasks={"Write the opening line":"اكتب الجملة الافتتاحية","Invent a short, surprising sentence. Keep it drawable.":"ابتكر جملة قصيرة ومفاجئة يمكن تحويلها إلى رسم.","Draw what you read":"ارسم ما قرأته","Turn the sentence into a drawing. Don't add words.":"حوّل الجملة إلى رسم دون إضافة كلمات.","Describe what you see":"صف ما تراه","Describe the drawing in one short sentence. Don't guess the original.":"صف الرسم بجملة قصيرة، ولا تحاول تخمين الأصل."};$("taskTitle").textContent=currentLanguage==="ar"?(tasks[currentTask.title]||currentTask.title):currentTask.title;$("taskInstruction").textContent=currentLanguage==="ar"?(tasks[currentTask.instruction]||currentTask.instruction):currentTask.instruction;}
+}
+$("languageBtn").onclick=()=>{currentLanguage=currentLanguage==="en"?"ar":"en";localStorage.setItem("papertrail-language",currentLanguage);translatePage();};
+translatePage();</script></body></html>
