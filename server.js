@@ -134,10 +134,15 @@ io.on("connection", socket => {
     emitRoom(room);
   });
 
-  socket.on("game:start", (_, ack = () => {}) => {
+  socket.on("game:start", ({ rounds } = {}, ack = () => {}) => {
     const room = [...rooms.values()].find(r => r.hostId === socket.id);
     if (!room) return ack({ ok: false, error: "Only the host can start." });
     if (room.players.length < MIN_PLAYERS) return ack({ ok: false, error: "You need at least 2 players." });
+    const selectedRounds = Number(rounds);
+    if (!Number.isInteger(selectedRounds) || selectedRounds < 1 || selectedRounds > 8) {
+      return ack({ ok: false, error: "Choose between 1 and 8 rounds." });
+    }
+    room.maxSteps = selectedRounds;
     room.books = [];
     beginWriting(room);
     ack({ ok: true });
