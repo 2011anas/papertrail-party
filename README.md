@@ -2,6 +2,10 @@
 
 A browser-based drawing-and-caption party game for 2–10 players. One player creates a room; everyone else joins with a six-character code on their own phone. Keep the host screen mirrored to a TV for the lobby and final reveal.
 
+## Live demo
+
+Play Papertrail Party: https://papertrail-party.onrender.com
+
 ## Run locally
 
 Requires Node.js 18 or newer.
