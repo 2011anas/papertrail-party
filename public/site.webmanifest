@@ -1,0 +1,16 @@
+{
+  "name": "Papertrail Party",
+  "short_name": "Papertrail",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#7257e8",
+  "theme_color": "#7257e8",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
